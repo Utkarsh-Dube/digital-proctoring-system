@@ -1,7 +1,7 @@
 import pyaudio
 import numpy as np
 import time
-import configaudio
+import config as configaudio
 
 
 class AudioMonitor:
