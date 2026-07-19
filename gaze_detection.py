@@ -15,13 +15,15 @@ LEFT_EYE_RIGHT = 133
 LEFT_IRIS = [468, 469, 470, 471, 472]
 
 camera = cv2.VideoCapture(0)
-
+ratio = None
 while True:
 
     ret, frame = camera.read()
 
+
     if not ret:
         break
+    frame = cv2.flip(frame, 1)
 
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
 

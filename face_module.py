@@ -13,10 +13,13 @@ while camera.isOpened():
 
     grayFrame = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     faces = faceCascade.detectMultiScale(grayFrame, scaleFactor=1.1, minNeighbors=5)
+    frame = cv2.flip(frame,1)
     cv2.imshow("Camera", frame)
     cv2.waitKey(10)
     if len(faces) > 0:
         faceMissingSince = None
+        if len(faces)>1:
+            print("More than 1 person detected")
     else:
         if faceMissingSince == None:
             faceMissingSince = time.time()
