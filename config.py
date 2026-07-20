@@ -24,3 +24,11 @@ FLAGGED = "FLAGGED"
 
 # Debug
 DEBUG = True
+
+
+#THE FOUR CORNERS OF THE SCREEN
+# Gaze detection bounds (defaults until calibration is implemented)
+GAZE_MIN_H = 0.30
+GAZE_MAX_H = 0.70
+GAZE_MIN_V = 0.30
+GAZE_MAX_V = 0.70

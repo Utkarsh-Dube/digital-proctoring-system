@@ -18,8 +18,8 @@ while camera.isOpened():
     cv2.waitKey(10)
     if len(faces) > 0:
         faceMissingSince = None
-        if len(faces)>1:
-            print("More than 1 person detected")
+        #if len(faces)>1:
+           # print("More than 1 person detected")
     else:
         if faceMissingSince == None:
             faceMissingSince = time.time()

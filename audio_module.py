@@ -19,7 +19,7 @@ class AudioMonitor:
 
         self.voice_start_time = None
 
-        print("🎤 Microphone initialized successfully.")
+        print(" Microphone initialized successfully.")
 
     def check_audio(self):
         """

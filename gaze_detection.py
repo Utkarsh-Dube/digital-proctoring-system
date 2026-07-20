@@ -1,77 +1,62 @@
 import cv2
 import mediapipe as mp
+import config
 
 mp_face_mesh = mp.solutions.face_mesh
-
-face_mesh = mp_face_mesh.FaceMesh(
-    max_num_faces=1,
-    refine_landmarks=True,
-    min_detection_confidence=0.5,
-    min_tracking_confidence=0.5
-)
-
+face_mesh = mp_face_mesh.FaceMesh(max_num_faces=1,refine_landmarks=True,min_tracking_confidence=0.5,
+                                  min_detection_confidence=0.5)
 LEFT_EYE_LEFT = 33
-LEFT_EYE_RIGHT = 133
-LEFT_IRIS = [468, 469, 470, 471, 472]
+LEFT_EYE_RIGHT  = 133
+LEFT_EYE_TOP = 159
+LEFT_EYE_BOTTOM = 145
+LEFT_IRIS = [468,469,470,471,472]
 
-camera = cv2.VideoCapture(0)
-ratio = None
-while True:
+def get_ratios(face_landmarks):
+    left_corner = face_landmarks.landmark[LEFT_EYE_LEFT]
+    right_corner = face_landmarks.landmark[LEFT_EYE_RIGHT]
+    top = face_landmarks.landmark[LEFT_EYE_TOP]
+    bottom = face_landmarks.landmark[LEFT_EYE_BOTTOM]
 
-    ret, frame = camera.read()
+    iris_x = sum(face_landmarks.landmark[i].x for i in LEFT_IRIS)/len(LEFT_IRIS)
+    iris_y = sum(face_landmarks.landmark[i].y for i in LEFT_IRIS)/len(LEFT_IRIS)
+    eye_width = right_corner.x-left_corner.x
+    eye_height = bottom.y-top.y
 
+    h_ratio = (iris_x-left_corner.x)/eye_width if eye_width !=0 else None
+    v_ratio = (iris_y - top.y) / eye_height if eye_height != 0 else None
+    return h_ratio,v_ratio
 
-    if not ret:
-        break
-    frame = cv2.flip(frame, 1)
+def is_looking_at_screen(h_ratio,v_ratio):
+    if h_ratio is None or v_ratio is None:
+        return False
+    within_h = config.GAZE_MIN_H <= h_ratio <= config.GAZE_MAX_H
+    within_v = config.GAZE_MIN_V <= v_ratio <= config.GAZE_MAX_V
 
-    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    return within_v and within_h
 
-    results = face_mesh.process(rgb)
+if __name__ == "__main__":
+    camera = cv2.VideoCapture(0)
 
-    direction = "NO FACE"
+    while True:
+        ret, frame = camera.read()
+        if not ret:
+            break
+        frame = cv2.flip(frame, 1)
+        rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        results = face_mesh.process(rgb)
 
-    if results.multi_face_landmarks:
+        on_screen = False
+        if results.multi_face_landmarks:
+            h_ratio, v_ratio = get_ratios(results.multi_face_landmarks[0])
+            on_screen = is_looking_at_screen(h_ratio, v_ratio)
 
-        face = results.multi_face_landmarks[0]
+        label = "ON SCREEN" if on_screen else "LOOKING AWAY"
+        color = (0, 255, 0) if on_screen else (0, 0, 255)
+        cv2.putText(frame, label, (30, 470), cv2.FONT_HERSHEY_SIMPLEX, 1, color, 2)
+        cv2.imshow("Gaze Detection", frame)
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
 
-        left_corner = face.landmark[LEFT_EYE_LEFT]
-        right_corner = face.landmark[LEFT_EYE_RIGHT]
+    camera.release()
+    cv2.destroyAllWindows()
 
-        iris_x = 0
-
-        for idx in LEFT_IRIS:
-            iris_x += face.landmark[idx].x
-
-        iris_x /= len(LEFT_IRIS)
-
-        eye_width = right_corner.x - left_corner.x
-
-        if eye_width != 0:
-
-            ratio = (iris_x - left_corner.x) / eye_width
-
-            if ratio < 0.35:
-                direction = "LEFT"
-            elif ratio > 0.65:
-                direction = "RIGHT"
-            else:
-                direction = "CENTER"
-
-            cv2.putText(
-                frame,
-                f"{direction} ({ratio:.2f})",
-                (30, 40),
-                cv2.FONT_HERSHEY_SIMPLEX,
-                1,
-                (0, 255, 0),
-                2
-            )
-
-    cv2.imshow("Gaze Detection", frame)
-
-    if cv2.waitKey(1) & 0xFF == ord("q"):
-        break
-
-camera.release()
-cv2.destroyAllWindows()
